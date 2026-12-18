@@ -1,0 +1,722 @@
+---
+title: "Gaussian pseudo-likelihood in linear regression with non-Gaussian errors"
+author: "ALI ADHAM, HAMIDREZA MARDANI"
+output: html_document
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+# Introduction
+
+In the linear regression model the Gaussian maximum likelihood estimator of
+$\theta = (\beta_0, \beta_1, \sigma^2)$ has well-known optimality properties when the
+errors are Normal: $\hat\beta$ is the best unbiased estimator and $\hat\sigma^2$ is
+consistent, asymptotically normal and asymptotically efficient. In practice the error
+distribution is unknown, and the Gaussian likelihood is often maximised anyway; it is then
+a *pseudo-likelihood*. This project studies, by Monte Carlo simulation, whether the
+sampling distribution of this estimator changes when the errors are skewed (centred
+Gamma) instead of Gaussian with the same mean and variance, and which of its properties
+survive. We first derive what theory predicts, then check each prediction on simulated
+data, and finally let $n$ grow to separate finite-sample effects from effects that do
+not vanish.
+
+# Theory
+
+## Model and Gaussian log-likelihood
+
+We consider the simple linear regression model
+$$
+Y_i = \beta_0 + \beta_1 x_i + u_i, \qquad i = 1, \dots, n,
+$$
+with the regressors $x_1, \dots, x_n$ treated as fixed and the errors $u_i$ independent
+with $\mathrm{E}(u_i) = 0$ and $\mathrm{Var}(u_i) = \sigma^2$. In matrix form
+$y = X\beta + u$, where $X$ is the $n \times 2$ design matrix with rows $(1, x_i)$ and
+$\beta = (\beta_0, \beta_1)^\top$.
+
+If we *assume* $u_i \sim N(0, \sigma^2)$, the log-likelihood is
+$$
+\ell(\beta, \sigma^2) = -\frac{n}{2}\log(2\pi) - \frac{n}{2}\log\sigma^2
+  - \frac{1}{2\sigma^2}(y - X\beta)^\top (y - X\beta).
+$$
+When the true errors are not Normal, $\ell$ is no longer the true log-likelihood: it is a
+**Gaussian pseudo-likelihood** (quasi-likelihood), and its maximiser is a pseudo-MLE.
+The question of this project is which properties of this estimator survive the
+misspecification.
+
+## Score equations and the MLE
+
+Differentiating $\ell$ gives the score equations
+$$
+\frac{\partial \ell}{\partial \beta} = \frac{1}{\sigma^2} X^\top (y - X\beta) = 0,
+\qquad
+\frac{\partial \ell}{\partial \sigma^2} = -\frac{n}{2\sigma^2}
+  + \frac{1}{2\sigma^4}(y - X\beta)^\top (y - X\beta) = 0 .
+$$
+The two equations for $\beta$ do not involve $\sigma^2$: they are exactly the **normal
+equations of least squares**, $X^\top X \beta = X^\top y$. Hence the Gaussian MLE of
+$\beta$ coincides with the OLS estimator,
+$$
+\hat\beta = (X^\top X)^{-1} X^\top y,
+\qquad
+\hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n \hat u_i^2,
+\quad \hat u_i = y_i - \hat\beta_0 - \hat\beta_1 x_i .
+$$
+The MLE of $\sigma^2$ divides by $n$, not by $n-2$. Since
+$\mathrm{E}\big(\sum_i \hat u_i^2\big) = (n-2)\sigma^2$, it is biased,
+$\mathrm{E}(\hat\sigma^2) = \frac{n-2}{n}\sigma^2$, but the bias vanishes as
+$n \to \infty$. This expectation uses only the first two moments of $u_i$, so the bias
+is the same under any error distribution.
+
+## Fisher information
+
+The second derivatives are
+$$
+\frac{\partial^2 \ell}{\partial \beta\,\partial \beta^\top} = -\frac{X^\top X}{\sigma^2},
+\qquad
+\frac{\partial^2 \ell}{\partial \beta\,\partial \sigma^2} = -\frac{X^\top u}{\sigma^4},
+\qquad
+\frac{\partial^2 \ell}{\partial (\sigma^2)^2} = \frac{n}{2\sigma^4} - \frac{u^\top u}{\sigma^6}.
+$$
+Taking expectations ($\mathrm{E}(X^\top u) = 0$, $\mathrm{E}(u^\top u) = n\sigma^2$),
+the Fisher information matrix and its inverse are
+$$
+I(\beta, \sigma^2) =
+\begin{pmatrix}
+\dfrac{X^\top X}{\sigma^2} & 0 \\
+0 & \dfrac{n}{2\sigma^4}
+\end{pmatrix},
+\qquad
+I(\beta, \sigma^2)^{-1} =
+\begin{pmatrix}
+\sigma^2 (X^\top X)^{-1} & 0 \\
+0 & \dfrac{2\sigma^4}{n}
+\end{pmatrix}.
+$$
+The matrix is **block diagonal**: $\beta$ and $\sigma^2$ are orthogonal parameters, so
+the Gaussian model predicts $\hat\beta$ and $\hat\sigma^2$ to be asymptotically
+uncorrelated. The "textbook" variances are therefore
+$$
+\mathrm{Var}(\hat\beta) = \sigma^2 (X^\top X)^{-1},
+\qquad
+\mathrm{AVar}(\hat\sigma^2) = \frac{2\sigma^4}{n}.
+$$
+Under Normal errors $\hat\beta$ is unbiased and its variance equals the Cramér–Rao lower
+bound, so it is the best unbiased estimator (BUE); $\hat\sigma^2$ is consistent,
+asymptotically normal and asymptotically efficient, as is any regular MLE
+(Casella and Berger, 2002, Sections 7.3 and 10.1; course slides, Lessons 6–7).
+
+## Predictions under non-Gaussian errors
+
+We now drop normality and keep only independence, $\mathrm{E}(u_i) = 0$,
+$\mathrm{Var}(u_i) = \sigma^2$, and the higher moments $\mu_3 = \mathrm{E}(u_i^3)$,
+$\mu_4 = \mathrm{E}(u_i^4)$.
+
+**Prediction 1: $\hat\beta$ is unaffected in mean and variance.** Substituting
+$y = X\beta + u$,
+$$
+\hat\beta = \beta + (X^\top X)^{-1} X^\top u .
+$$
+With $X$ fixed, $\mathrm{E}(\hat\beta) = \beta$ and
+$\mathrm{Var}(\hat\beta) = (X^\top X)^{-1} X^\top \mathrm{E}(uu^\top) X (X^\top X)^{-1}
+= \sigma^2 (X^\top X)^{-1}$. Normality was never used: by the Gauss–Markov theorem
+$\hat\beta$ is still the best *linear* unbiased estimator (BLUE). It is no longer
+guaranteed to be BUE, because the Cramér–Rao bound now comes from the true (non-Gaussian)
+likelihood, and a nonlinear estimator may do better. Since $\hat\beta$ is a weighted sum
+of independent errors, it is asymptotically normal by the central limit theorem. Its
+shape in finite samples, however, inherits some skewness from the errors: $\hat\beta_0$
+is close to $\bar u$, whose skewness is $\gamma_1/\sqrt n$ (with $\gamma_1$ the skewness
+of $u_i$), while $\hat\beta_1$ has weights $c_i \propto x_i - \bar x$ of both signs,
+whose third powers nearly cancel, so it is almost symmetric.
+
+**Prediction 2: the variance of $\hat\sigma^2$ depends on $\mu_4$.** Up to a term of
+order $1/n$, $\hat\sigma^2 \approx \frac{1}{n}\sum_i u_i^2$, a mean of i.i.d. variables
+with $\mathrm{E}(u_i^2) = \sigma^2$ and $\mathrm{Var}(u_i^2) = \mu_4 - \sigma^4$. By the
+central limit theorem,
+$$
+\sqrt{n}\,(\hat\sigma^2 - \sigma^2) \xrightarrow{d} N\big(0,\ \mu_4 - \sigma^4\big),
+\qquad
+\mathrm{AVar}(\hat\sigma^2) = \frac{\mu_4 - \sigma^4}{n}.
+$$
+For Normal errors $\mu_4 = 3\sigma^4$ and this reduces to $2\sigma^4/n$, the inverse
+Fisher information. For other errors the textbook formula is wrong, and the error does
+not vanish as $n$ grows: the ratio of true to textbook variance is
+$(\mu_4 - \sigma^4)/(2\sigma^4)$ for every $n$.
+
+The reason is the failure of the **information matrix equality**. For the $\sigma^2$
+component,
+$$
+-\mathrm{E}\!\left[\frac{\partial^2 \ell}{\partial (\sigma^2)^2}\right] = \frac{n}{2\sigma^4},
+\qquad
+\mathrm{Var}\!\left[\frac{\partial \ell}{\partial \sigma^2}\right]
+= \frac{\mathrm{Var}(u^\top u)}{4\sigma^8} = \frac{n(\mu_4 - \sigma^4)}{4\sigma^8},
+$$
+which agree only when $\mu_4 = 3\sigma^4$. The correct asymptotic variance is the
+**sandwich** $A^{-1} B A^{-1}$, with $A$ the expected negative Hessian and $B$ the
+variance of the score (White, 1982):
+$$
+\left(\frac{2\sigma^4}{n}\right)^2 \frac{n(\mu_4 - \sigma^4)}{4\sigma^8}
+= \frac{\mu_4 - \sigma^4}{n}.
+$$
+For $\beta$ the equality still holds, since
+$\mathrm{Var}(X^\top u/\sigma^2) = X^\top X/\sigma^2$, which is why Prediction 1 is
+unaffected.
+
+**Prediction 3: centred Gamma errors.** Let $G \sim \text{Gamma}(\nu, \lambda)$ with
+shape $\nu$ and scale $\lambda$, so $\mathrm{E}(G) = \nu\lambda$,
+$\mathrm{Var}(G) = \nu\lambda^2$, skewness $\gamma_1 = 2/\sqrt{\nu}$ and excess kurtosis
+$6/\nu$. The centred error $u = G - \nu\lambda$ has
+$$
+\sigma^2 = \nu\lambda^2, \qquad
+\mu_3 = \frac{2}{\sqrt\nu}\,\sigma^3, \qquad
+\mu_4 = \left(3 + \frac{6}{\nu}\right)\sigma^4 .
+$$
+With the design values $\nu = 2$ and $\sigma^2 = 4$ we get $\lambda = \sqrt 2$,
+$\mu_3 = 8\sqrt 2 \approx 11.31$ and $\mu_4 = 6\sigma^4 = 96$. Then
+$$
+\mathrm{AVar}_{\text{Gamma}}(\hat\sigma^2) = \frac{5\sigma^4}{n}
+\quad \text{vs} \quad
+\mathrm{AVar}_{\text{Gauss}}(\hat\sigma^2) = \frac{2\sigma^4}{n},
+\qquad
+\frac{\mathrm{sd}_{\text{Gamma}}}{\mathrm{sd}_{\text{Gauss}}} = \sqrt{\frac{5}{2}} \approx 1.58 .
+$$
+With $n = 100$ the predicted standard deviations are $0.894$ (Gamma) and $0.566$
+(Gaussian). Naive 95% Wald intervals for $\sigma^2$ built with $2\hat\sigma^4/n$ are
+therefore too narrow by a factor of about $1.58$, and should undercover, while the
+sandwich interval should keep close to nominal coverage.
+
+**Bonus: correlation between $\hat\beta_0$ and $\hat\sigma^2$.** Write
+$\hat\beta_0 - \beta_0 = \sum_i a_i u_i$ with weights satisfying $\sum_i a_i = 1$, and
+$\hat\beta_1 - \beta_1 = \sum_i c_i u_i$ with $\sum_i c_i = 0$. By independence,
+$\mathrm{Cov}(u_i, u_j^2) = \mu_3$ if $i = j$ and $0$ otherwise, so
+$$
+\mathrm{Cov}\!\left(\hat\beta_0, \tfrac{1}{n}\textstyle\sum_j u_j^2\right)
+= \frac{\mu_3}{n}\sum_i a_i = \frac{\mu_3}{n},
+\qquad
+\mathrm{Cov}\!\left(\hat\beta_1, \tfrac{1}{n}\textstyle\sum_j u_j^2\right)
+= \frac{\mu_3}{n}\sum_i c_i = 0 .
+$$
+Under Normal errors $\mu_3 = 0$ and both covariances vanish, in line with the block
+diagonal information matrix. Under skewed errors $\hat\beta_0$ and $\hat\sigma^2$ are
+positively correlated: with $\bar x \approx 0$, $\mathrm{Var}(\hat\beta_0) \approx \sigma^2/n$
+and
+$$
+\mathrm{Corr}(\hat\beta_0, \hat\sigma^2)
+\approx \frac{\mu_3}{\sigma\sqrt{\mu_4 - \sigma^4}}
+= \frac{\gamma_1}{\sqrt{\text{excess kurtosis} + 2}}
+= \frac{\sqrt 2}{\sqrt 5} \approx 0.63,
+$$
+a value that does not depend on $n$. $\hat\beta_1$ and $\hat\sigma^2$ stay uncorrelated.
+
+# Simulation design
+
+We generate $M$ datasets from the model with known parameters, compute the Gaussian
+(pseudo-)MLE on each, and study the empirical distribution of the $M$ estimates. Two
+scenarios differ **only** in the error law: centred Gamma errors and Gaussian errors with
+the same variance.
+
+```{r design}
+set.seed(2026)
+
+n      <- 100     # sample size
+M      <- 5000    # Monte Carlo replications
+beta0  <- 1
+beta1  <- 2
+sigma2 <- 4       # error variance, common to both scenarios
+nu     <- 2       # Gamma shape
+
+lambda <- sqrt(sigma2 / nu)   # Gamma scale, from sigma^2 = nu * lambda^2
+
+X  <- rnorm(n)        # regressor, drawn ONCE and kept fixed
+Xd <- cbind(1, X)     # design matrix
+```
+
+The Gamma scale is $\lambda = \sqrt{\sigma^2/\nu} = `r round(lambda, 4)`$. The regressor
+values are drawn once and kept fixed across replications, so $(X^\top X)^{-1}$ is the
+same in every dataset and the only source of randomness is the error term. Any difference
+between the two scenarios is therefore caused by the error distribution alone.
+
+## Error distributions
+
+```{r errors}
+gen_gamma <- function(n) rgamma(n, shape = nu, scale = lambda) - nu * lambda
+gen_gauss <- function(n) rnorm(n, mean = 0, sd = sqrt(sigma2))
+
+big_gamma <- gen_gamma(1e5)
+big_gauss <- gen_gauss(1e5)
+
+knitr::kable(
+  data.frame(
+    scenario = c("Gamma (centred)", "Gaussian"),
+    mean     = c(mean(big_gamma), mean(big_gauss)),
+    variance = c(var(big_gamma),  var(big_gauss))
+  ),
+  digits = 3, caption = "Sample moments of 100,000 simulated errors"
+)
+```
+
+```{r error-density, fig.width = 7, fig.height = 4}
+d_gamma <- density(big_gamma)
+d_gauss <- density(big_gauss)
+plot(d_gamma, col = "firebrick", lwd = 2,
+     ylim = range(0, d_gamma$y, d_gauss$y),
+     main = "Error densities (mean 0, variance 4)", xlab = "u")
+lines(d_gauss, col = "steelblue", lwd = 2)
+legend("topright", c("Centred Gamma(2, sqrt(2))", "N(0, 4)"),
+       col = c("firebrick", "steelblue"), lwd = 2, bty = "n")
+```
+
+Both error laws have mean 0 and variance 4, but the centred Gamma is bounded below by
+$-\nu\lambda = `r round(-nu * lambda, 3)`$ and has a long right tail.
+
+## The estimator
+
+```{r estimator}
+gauss_mle <- function(y, Xd) {
+  b   <- solve(crossprod(Xd), crossprod(Xd, y))   # (X'X)^{-1} X'y
+  res <- y - Xd %*% b                              # residuals
+  c(beta0  = b[1],
+    beta1  = b[2],
+    sigma2 = mean(res^2),                          # divides by n
+    m4     = mean(res^4))                          # used later for the sandwich
+}
+```
+
+As a check, we compute the estimator on one simulated dataset in three ways: the closed
+form above, `lm()`, and numerical maximisation of the Gaussian log-likelihood with
+`optim()`. The optimisation is over $\log\sigma^2$ so that $\sigma^2$ stays positive.
+
+```{r check}
+y_check <- beta0 + beta1 * X + gen_gamma(n)
+
+closed <- gauss_mle(y_check, Xd)[1:3]
+
+fit_lm <- lm(y_check ~ X)
+via_lm <- c(unname(coef(fit_lm)), mean(residuals(fit_lm)^2))
+
+negloglik <- function(par) {
+  b  <- par[1:2]
+  s2 <- exp(par[3])
+  r  <- y_check - Xd %*% b
+  0.5 * n * log(2 * pi * s2) + sum(r^2) / (2 * s2)
+}
+opt <- optim(c(0, 0, 0), negloglik, method = "BFGS",
+             control = list(reltol = 1e-12))
+via_optim <- c(opt$par[1:2], exp(opt$par[3]))
+
+check_tab <- rbind("Closed form" = closed, "lm()" = via_lm, "optim()" = via_optim)
+colnames(check_tab) <- c("beta0", "beta1", "sigma2")
+knitr::kable(check_tab, digits = 5,
+             caption = "The three computations of the Gaussian MLE on one dataset")
+```
+
+The three rows agree to five decimals: maximising the Gaussian likelihood gives the OLS
+coefficients, and the MLE of $\sigma^2$ is the mean of the squared residuals (`lm()`
+itself would report $\mathrm{RSS}/(n-2)$ in `summary()`, which is why we compute it by
+hand).
+
+## Monte Carlo
+
+```{r monte-carlo}
+run_mc <- function(gen, M, n) t(replicate(M, {
+  y <- beta0 + beta1 * X + gen(n)     # X is the SAME every time
+  gauss_mle(y, Xd)
+}))
+
+est_gamma <- run_mc(gen_gamma, M, n)
+est_gauss <- run_mc(gen_gauss, M, n)
+
+head(est_gamma)
+```
+
+Each result is an $M \times 4$ matrix with one row per simulated dataset; its columns
+are the empirical sampling distributions of $\hat\beta_0$, $\hat\beta_1$,
+$\hat\sigma^2$ and of the fourth moment of the residuals.
+
+# Results
+
+## Bias, variability and shape
+
+For each parameter and scenario we report the Monte Carlo mean, the relative bias, the
+Monte Carlo standard deviation, the "textbook" standard deviation from the inverse Fisher
+information (see the Fisher information section), their ratio, the RMSE, and the skewness and excess kurtosis of
+the $M$ estimates (both 0 for a Normal distribution).
+
+```{r summary-table}
+skewness <- function(z) mean((z - mean(z))^3) / sd(z)^3
+ex_kurt  <- function(z) mean((z - mean(z))^4) / sd(z)^4 - 3
+
+params <- c("beta0", "beta1", "sigma2")
+truth  <- c(beta0 = beta0, beta1 = beta1, sigma2 = sigma2)
+
+# textbook sds: sqrt of the diagonal of the inverse Fisher information
+sd_theory <- c(sqrt(sigma2 * diag(solve(crossprod(Xd)))),
+               sqrt(2 * sigma2^2 / n))
+names(sd_theory) <- params
+
+summarise_mc <- function(est, label) {
+  do.call(rbind, lapply(params, function(p) {
+    z <- est[, p]
+    data.frame(scenario  = label,
+               parameter = p,
+               mean      = mean(z),
+               rel_bias  = (mean(z) - truth[p]) / truth[p],
+               sd_mc     = sd(z),
+               sd_theory = sd_theory[p],
+               sd_ratio  = sd(z) / sd_theory[p],
+               rmse      = sqrt(mean((z - truth[p])^2)),
+               skewness  = skewness(z),
+               ex_kurt   = ex_kurt(z))
+  }))
+}
+
+summ_tab <- rbind(summarise_mc(est_gauss, "Gaussian"),
+                  summarise_mc(est_gamma, "Gamma"))
+rownames(summ_tab) <- NULL
+knitr::kable(summ_tab, digits = 3,
+             caption = "Monte Carlo summary of the Gaussian MLE (n = 100, M = 5000)")
+
+# quantities used in the text
+get <- function(sc, p, col) summ_tab[summ_tab$scenario == sc & summ_tab$parameter == p, col]
+ratio_s2 <- get("Gamma", "sigma2", "sd_mc") / get("Gaussian", "sigma2", "sd_mc")
+```
+
+For $\hat\beta_0$ and $\hat\beta_1$ the two scenarios give the same mean and the same
+standard deviation, both matching the textbook value (sd ratios
+`r round(get("Gamma", "beta0", "sd_ratio"), 3)` and
+`r round(get("Gamma", "beta1", "sd_ratio"), 3)` under Gamma errors), as predicted. For
+$\hat\sigma^2$ the relative bias is close to $-2/n = -0.02$ in both scenarios, but the
+standard deviation under Gamma errors is `r round(ratio_s2, 3)` times the Gaussian one,
+against the theoretical $\sqrt{5/2} \approx 1.581$. The Gamma estimates of
+$\hat\sigma^2$ are also clearly right-skewed (skewness
+`r round(get("Gamma", "sigma2", "skewness"), 3)`), and $\hat\beta_0$ shows a small
+skewness (`r round(get("Gamma", "beta0", "skewness"), 3)`, close to the predicted
+$\gamma_1/\sqrt n = `r round(sqrt(2) / sqrt(n), 3)`$), while $\hat\beta_1$ is
+essentially symmetric.
+
+## Histograms
+
+Each panel overlays the two empirical distributions and the asymptotic Gaussian-theory
+density $N(\theta, I^{-1})$.
+
+```{r histograms, fig.width = 10, fig.height = 3.8}
+op <- par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
+labels <- c(beta0 = "hat(beta)[0]", beta1 = "hat(beta)[1]", sigma2 = "hat(sigma)^2")
+for (p in params) {
+  zg <- est_gauss[, p]; zG <- est_gamma[, p]
+  brks <- seq(min(zg, zG), max(zg, zG), length.out = 60)
+  hg <- hist(zg, breaks = brks, plot = FALSE)
+  hG <- hist(zG, breaks = brks, plot = FALSE)
+  ymax <- max(hg$density, hG$density, dnorm(0, 0, sd_theory[p]))
+  plot(hg, freq = FALSE, col = adjustcolor("steelblue", 0.45), border = NA,
+       ylim = c(0, ymax), main = parse(text = labels[p]), xlab = "")
+  plot(hG, freq = FALSE, col = adjustcolor("firebrick", 0.45), border = NA, add = TRUE)
+  curve(dnorm(x, truth[p], sd_theory[p]), add = TRUE, lwd = 2)
+  abline(v = truth[p], lty = 2)
+}
+legend("topright", c("Gaussian errors", "Gamma errors", "N(theta, I^-1)"),
+       fill = c(adjustcolor("steelblue", 0.45), adjustcolor("firebrick", 0.45), NA),
+       border = NA, lwd = c(NA, NA, 2), bty = "n", cex = 0.85)
+par(op)
+```
+
+## Normal QQ-plots
+
+Each estimate is standardised by its own Monte Carlo mean and standard deviation, so the
+plots show departures from normality in *shape* only.
+
+```{r qqplots, fig.width = 10, fig.height = 3.8}
+op <- par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
+for (p in params) {
+  zg <- as.numeric(scale(est_gauss[, p]))
+  zG <- as.numeric(scale(est_gamma[, p]))
+  qg <- qqnorm(zg, plot.it = FALSE); qG <- qqnorm(zG, plot.it = FALSE)
+  plot(qg, pch = ".", col = "steelblue", main = parse(text = labels[p]),
+       xlab = "Theoretical quantiles", ylab = "Standardised estimate",
+       ylim = range(qg$y, qG$y))
+  points(qG, pch = ".", col = "firebrick")
+  abline(0, 1, lwd = 2)
+}
+legend("topleft", c("Gaussian errors", "Gamma errors"),
+       col = c("steelblue", "firebrick"), pch = 16, bty = "n", cex = 0.85)
+par(op)
+```
+
+## Two-sample Kolmogorov–Smirnov tests
+
+```{r ks-tests}
+ks_tab <- do.call(rbind, lapply(params, function(p) {
+  kt <- ks.test(est_gamma[, p], est_gauss[, p])
+  data.frame(parameter = p, D = unname(kt$statistic), p_value = kt$p.value)
+}))
+knitr::kable(ks_tab, digits = 4,
+             caption = "Two-sample KS test: Gamma vs Gaussian sampling distributions")
+```
+
+With $M = 5000$ replications per scenario the KS test is very powerful, so even a small
+difference in shape leads to rejection. A rejection says that the two sampling
+distributions are not identical, not that the estimator is worse: for $\hat\beta$ the
+mean and variance are the same in both scenarios, and any difference lies in the
+skewness.
+
+## Correlation between estimators
+
+```{r correlations}
+cor_tab <- data.frame(
+  scenario            = c("Gaussian", "Gamma"),
+  cor_beta0_sigma2    = c(cor(est_gauss[, "beta0"], est_gauss[, "sigma2"]),
+                          cor(est_gamma[, "beta0"], est_gamma[, "sigma2"])),
+  cor_beta1_sigma2    = c(cor(est_gauss[, "beta1"], est_gauss[, "sigma2"]),
+                          cor(est_gamma[, "beta1"], est_gamma[, "sigma2"]))
+)
+knitr::kable(cor_tab, digits = 3, caption = "Monte Carlo correlations")
+
+mu3    <- 2 / sqrt(nu) * sigma2^(3/2)
+mu4    <- (3 + 6 / nu) * sigma2^2
+cor_th <- mu3 / (sqrt(sigma2) * sqrt(mu4 - sigma2^2))
+```
+
+Under Gaussian errors both correlations are essentially zero, as the block-diagonal
+information matrix implies. Under Gamma errors the correlation between $\hat\beta_0$ and
+$\hat\sigma^2$ is `r round(cor_tab$cor_beta0_sigma2[2], 3)`, close to the predicted
+$\mu_3 / (\sigma\sqrt{\mu_4 - \sigma^4}) = `r round(cor_th, 3)`$, while $\hat\beta_1$
+and $\hat\sigma^2$ remain uncorrelated.
+
+## Coverage of 95% Wald intervals
+
+For each replication we build $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$. For $\beta$,
+$\widehat{\mathrm{se}}$ is the square root of the diagonal of
+$\hat\sigma^2 (X^\top X)^{-1}$. For $\sigma^2$ we compare the naive standard error
+$\sqrt{2\hat\sigma^4/n}$, from the Gaussian Fisher information, with the sandwich
+standard error $\sqrt{(\hat\mu_4 - \hat\sigma^4)/n}$.
+
+```{r coverage}
+XtX_inv_diag <- diag(solve(crossprod(Xd)))
+z <- qnorm(0.975)
+
+coverage <- function(est) {
+  s2 <- est[, "sigma2"]
+  se_b0    <- sqrt(s2 * XtX_inv_diag[1])
+  se_b1    <- sqrt(s2 * XtX_inv_diag[2])
+  se_naive <- sqrt(2 * s2^2 / n)
+  se_sand  <- sqrt((est[, "m4"] - s2^2) / n)
+  covers <- function(th, se, true) mean(abs(th - true) <= z * se)
+  c(beta0         = covers(est[, "beta0"], se_b0, beta0),
+    beta1         = covers(est[, "beta1"], se_b1, beta1),
+    sigma2_naive  = covers(s2, se_naive, sigma2),
+    sigma2_sandw  = covers(s2, se_sand,  sigma2))
+}
+
+cov_tab <- rbind(Gaussian = coverage(est_gauss), Gamma = coverage(est_gamma))
+knitr::kable(cov_tab, digits = 3,
+             caption = "Empirical coverage of nominal 95% Wald intervals")
+```
+
+The Monte Carlo standard error of a coverage near 0.95 is
+$\sqrt{0.95 \cdot 0.05 / M} \approx `r round(sqrt(0.95 * 0.05 / M), 3)`$. The intervals
+for $\beta_0$ and $\beta_1$ are close to nominal in both scenarios. For $\sigma^2$ the
+naive interval covers `r round(cov_tab["Gaussian", "sigma2_naive"], 3)` under Gaussian
+errors but only `r round(cov_tab["Gamma", "sigma2_naive"], 3)` under Gamma errors; the
+sandwich interval raises the Gamma coverage to
+`r round(cov_tab["Gamma", "sigma2_sandw"], 3)`. Even the sandwich interval stays below
+95%, and so does the naive one under Gaussian errors: with $n = 100$ the estimator
+$\hat\sigma^2$ is still biased downwards and right-skewed, and $\hat\mu_4$ is itself a
+noisy estimate. The naive interval has a *systematic* error, because its variance formula
+is wrong whatever $n$ is; the sandwich interval only has finite-sample error, which
+the extension below shows to shrink as $n$ grows.
+
+## Increasing the sample size
+
+We repeat the whole experiment for $n \in \{25, 50, 100, 250, 1000\}$, drawing a new
+fixed regressor for each $n$, and track the quantities that differed between the two
+scenarios at $n = 100$: the skewness of $\hat\beta_0$ and $\hat\sigma^2$, the ratio of the
+Monte Carlo sd of $\hat\sigma^2$ to the textbook sd $\sqrt{2\sigma^4/n}$, the relative bias
+of $\hat\sigma^2$, and the coverage of the intervals for $\sigma^2$.
+
+```{r increasing-n}
+n_grid <- c(25, 50, 100, 250, 1000)
+
+run_mc_n <- function(gen, M, n, Xd_n) t(replicate(M, {
+  y <- Xd_n %*% c(beta0, beta1) + gen(n)
+  gauss_mle(y, Xd_n)
+}))
+
+one_n <- function(n_i) {
+  Xd_n <- cbind(1, rnorm(n_i))             # new fixed regressor for this n
+  do.call(rbind, lapply(c("Gaussian", "Gamma"), function(sc) {
+    gen <- if (sc == "Gamma") gen_gamma else gen_gauss
+    est <- run_mc_n(gen, M, n_i, Xd_n)
+    s2  <- est[, "sigma2"]
+    se_naive <- sqrt(2 * s2^2 / n_i)
+    se_sand  <- sqrt((est[, "m4"] - s2^2) / n_i)
+    data.frame(n             = n_i,
+               scenario      = sc,
+               skew_beta0    = skewness(est[, "beta0"]),
+               skew_sigma2   = skewness(s2),
+               sd_ratio_s2   = sd(s2) / sqrt(2 * sigma2^2 / n_i),
+               rel_bias_s2   = (mean(s2) - sigma2) / sigma2,
+               cover_naive   = mean(abs(s2 - sigma2) <= z * se_naive),
+               cover_sandw   = mean(abs(s2 - sigma2) <= z * se_sand))
+  }))
+}
+
+n_tab <- do.call(rbind, lapply(n_grid, one_n))
+rownames(n_tab) <- NULL
+knitr::kable(n_tab, digits = 3,
+             caption = "Behaviour of the estimators as n grows (M = 5000 per cell)")
+
+# limiting coverage of the naive interval under Gamma errors:
+# the true sd is sqrt(5/2) times the naive one, so the interval covers
+# P(|Z| <= 1.96 / sqrt(5/2)) asymptotically
+naive_limit <- 2 * pnorm(z / sqrt((mu4 - sigma2^2) / (2 * sigma2^2))) - 1
+```
+
+```{r increasing-n-plot, fig.width = 10, fig.height = 4}
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+gm <- n_tab[n_tab$scenario == "Gamma", ]
+ga <- n_tab[n_tab$scenario == "Gaussian", ]
+
+# left panel: shape effects, which vanish
+plot(gm$n, gm$skew_sigma2, log = "x", type = "b", pch = 19, col = "firebrick",
+     ylim = range(0, n_tab$skew_sigma2, n_tab$skew_beta0, gm$sd_ratio_s2 - 1),
+     xlab = "n (log scale)", ylab = "", main = "Shape and spread under Gamma errors")
+lines(gm$n, gm$skew_beta0, type = "b", pch = 17, col = "darkorange")
+lines(gm$n, gm$sd_ratio_s2 - 1, type = "b", pch = 15, col = "purple")
+abline(h = 0, lty = 3)
+abline(h = sqrt(5 / 2) - 1, lty = 2, col = "purple")
+legend("topright",
+       c("skewness of sigma2-hat", "skewness of beta0-hat",
+         "sd ratio of sigma2-hat minus 1", "limit sqrt(5/2) - 1"),
+       col = c("firebrick", "darkorange", "purple", "purple"),
+       pch = c(19, 17, 15, NA), lty = c(1, 1, 1, 2), bty = "n", cex = 0.8)
+
+# right panel: coverage of the intervals for sigma^2
+plot(gm$n, gm$cover_naive, log = "x", type = "b", pch = 19, col = "firebrick",
+     ylim = c(min(n_tab$cover_naive, n_tab$cover_sandw, naive_limit) - 0.02, 1),
+     xlab = "n (log scale)", ylab = "coverage",
+     main = "Coverage of 95% intervals for sigma^2")
+lines(gm$n, gm$cover_sandw, type = "b", pch = 1, col = "firebrick", lty = 2)
+lines(ga$n, ga$cover_naive, type = "b", pch = 19, col = "steelblue")
+lines(ga$n, ga$cover_sandw, type = "b", pch = 1, col = "steelblue", lty = 2)
+abline(h = 0.95, lty = 3)
+abline(h = naive_limit, lty = 3, col = "firebrick")
+legend("bottomright",
+       c("Gamma, naive", "Gamma, sandwich", "Gaussian, naive", "Gaussian, sandwich"),
+       col = c("firebrick", "firebrick", "steelblue", "steelblue"),
+       pch = c(19, 1, 19, 1), lty = c(1, 2, 1, 2), bty = "n", cex = 0.8)
+par(op)
+```
+
+Under Gamma errors, the skewness of $\hat\sigma^2$ falls from
+`r round(gm$skew_sigma2[1], 2)` at $n = 25$ to `r round(gm$skew_sigma2[5], 2)` at
+$n = 1000$, and the skewness of $\hat\beta_0$ from `r round(gm$skew_beta0[1], 2)` to
+`r round(gm$skew_beta0[5], 2)`: both shrink roughly like $1/\sqrt n$, as the central
+limit theorem implies. The relative bias of $\hat\sigma^2$ also vanishes, following
+$-2/n$ in both scenarios. The sd ratio of $\hat\sigma^2$, on the contrary, does **not**
+go to 1: it stays between `r round(min(gm$sd_ratio_s2), 2)` and
+`r round(max(gm$sd_ratio_s2), 2)` for every $n$, around the theoretical value
+$\sqrt{5/2} \approx 1.58$. As a consequence the coverage of the naive interval for
+$\sigma^2$ under Gamma errors never gets close to 95%: it rises only slightly with $n$
+(`r round(gm$cover_naive[5], 3)` at $n = 1000$), towards the limit
+$2\Phi\big(1.96/\sqrt{5/2}\big) - 1 = `r round(naive_limit, 3)`$, while the sandwich
+interval climbs towards 95% (`r round(gm$cover_sandw[5], 3)` at $n = 1000$).
+
+# Discussion
+
+The question of the project is whether the sampling distribution of the Gaussian
+(pseudo-)MLE differs between Gaussian and Gamma errors, and how. The answer is different
+for the regression coefficients and for the error variance.
+
+**The coefficients $\beta_0$ and $\beta_1$.** The two scenarios give the same mean and
+the same standard deviation for $\hat\beta$, and both agree with the textbook value
+$\sigma^2 (X^\top X)^{-1}$ (sd ratios between
+`r round(min(summ_tab$sd_ratio[summ_tab$parameter != "sigma2"]), 3)` and
+`r round(max(summ_tab$sd_ratio[summ_tab$parameter != "sigma2"]), 3)`). This is exactly
+what Prediction 1 says: $\hat\beta = \beta + (X^\top X)^{-1}X^\top u$ is **unbiased** and
+has the same variance under any error law with mean zero and variance $\sigma^2$, and by
+the Gauss–Markov theorem it remains BLUE. For $\beta$ the **information matrix
+equality** still holds, so the Gaussian standard errors are valid and the Wald intervals
+cover close to 95% in both scenarios (`r round(cov_tab["Gamma", "beta0"], 3)` and
+`r round(cov_tab["Gamma", "beta1"], 3)` under Gamma errors). What changes is only the
+*shape*: $\hat\beta_0$ inherits a small right skewness from the errors
+(`r round(get("Gamma", "beta0", "skewness"), 3)` at $n = 100$), which is why the very
+powerful KS test detects a difference (p-value
+`r format.pval(ks_tab$p_value[1], digits = 2)`), while $\hat\beta_1$, whose weights
+$x_i - \bar x$ have both signs, is essentially symmetric (KS p-value
+`r round(ks_tab$p_value[2], 3)`). This skewness vanishes as $n$ grows: $\hat\beta$ is
+**consistent** and **asymptotically normal** under both error laws. The one property
+that is lost is optimality. Under Gamma errors the Cramér–Rao bound is computed from the
+Gamma likelihood, so $\hat\beta$ is no longer guaranteed to be BUE: it is the best
+*linear* unbiased estimator, but a nonlinear estimator that uses the shape of the error
+distribution may be more precise.
+
+**The variance $\sigma^2$.** Here the two scenarios differ substantially. The mean of
+$\hat\sigma^2$ is the same in both, with the relative bias of about $-2/n$ that comes
+from dividing by $n$ instead of $n - 2$; this bias depends only on the first two moments
+of the errors and disappears as $n \to \infty$, so $\hat\sigma^2$ is still
+**consistent**. Its variance, however, is governed by the fourth moment,
+$\mathrm{AVar}(\hat\sigma^2) = (\mu_4 - \sigma^4)/n$, and the Gamma errors have
+$\mu_4 = 6\sigma^4$ instead of $3\sigma^4$. The Monte Carlo sd of $\hat\sigma^2$ under
+Gamma errors is `r round(ratio_s2, 3)` times the Gaussian one, against the predicted
+$\sqrt{5/2} \approx 1.581$. Unlike the skewness and the bias, this ratio does not shrink
+with $n$: it stays between `r round(min(gm$sd_ratio_s2), 2)` and
+`r round(max(gm$sd_ratio_s2), 2)` from $n = 25$ to $n = 1000$. The reason is that the
+information matrix equality fails for $\sigma^2$: the variance of the score,
+$n(\mu_4 - \sigma^4)/(4\sigma^8)$, is no longer equal to the expected negative Hessian,
+$n/(2\sigma^4)$, so the inverse Fisher information understates the true variance. The
+estimator is still **asymptotically normal**, but with the **sandwich** variance
+$A^{-1} B A^{-1}$ rather than $I^{-1}$, and it is no longer **asymptotically
+efficient**.
+
+The practical consequence is in the inference. A naive 95% Wald interval for $\sigma^2$
+based on $2\hat\sigma^4/n$ covers the true value in only
+`r round(100 * cov_tab["Gamma", "sigma2_naive"])`% of the Gamma datasets at $n = 100$,
+and the problem does not go away with more data: the coverage tends to
+`r round(100 * naive_limit, 1)`%. The sandwich interval based on
+$(\hat\mu_4 - \hat\sigma^4)/n$ corrects the variance and reaches
+`r round(100 * gm$cover_sandw[5], 1)`% at $n = 1000$; at small $n$ it still undercovers,
+because $\hat\sigma^2$ is skewed and $\hat\mu_4$ is a noisy estimate.
+
+**Correlation between the estimators.** The Gaussian information matrix is block
+diagonal, which implies that $\hat\beta$ and $\hat\sigma^2$ are asymptotically
+uncorrelated. Under Gamma errors this fails as well: $\hat\beta_0$ and $\hat\sigma^2$
+have correlation `r round(cor_tab$cor_beta0_sigma2[2], 3)` (predicted
+`r round(cor_th, 3)`), because a large positive error raises both the mean of the
+errors and the mean of their squares. The correlation is driven by the third moment
+$\mu_3$, so it is zero for any symmetric error law, and it does not depend on $n$.
+$\hat\beta_1$ and $\hat\sigma^2$ remain uncorrelated because the weights of
+$\hat\beta_1$ sum to zero.
+
+**How general are these findings?** Everything above depends on the error distribution
+only through $\mu_3$ and $\mu_4$. With a Gamma shape $\nu$ the kurtosis is $3 + 6/\nu$,
+so the sd ratio of $\hat\sigma^2$ is $\sqrt{(2 + 6/\nu)/2}$. For $\nu = 50$ this is
+`r round(sqrt((2 + 6/50)/2), 3)`: the Gamma is then close to a Normal, and the Gaussian
+formulas would be almost correct. Conversely, heavier-tailed errors would make the
+problem for $\sigma^2$ worse, while leaving the results for $\beta$ untouched as long as
+the variance is finite.
+
+# Conclusions
+
+- **$\hat\beta$ is robust.** Under Gamma errors it stays unbiased, consistent and
+  asymptotically normal, with the same variance $\sigma^2 (X^\top X)^{-1}$ and valid Wald
+  intervals; only a small skewness of $\hat\beta_0$ appears, which vanishes as $n$ grows.
+  It loses only its optimality: it is BLUE but no longer guaranteed to be BUE.
+- **$\hat\sigma^2$ is consistent but its textbook variance is wrong.** Its true variance
+  is $(\mu_4 - \sigma^4)/n$, about `r round(ratio_s2^2, 1)` times the Gaussian formula
+  here, because the information matrix equality fails. This error does not disappear
+  with $n$, and naive intervals for $\sigma^2$ cover about
+  `r round(100 * naive_limit)`% instead of 95%.
+- **The sandwich estimator fixes the inference.** Replacing $I^{-1}$ with
+  $A^{-1} B A^{-1}$ gives intervals for $\sigma^2$ whose coverage approaches 95% as $n$
+  grows. In short, the Gaussian pseudo-likelihood still estimates the right quantities,
+  but its standard errors can only be trusted for parameters where the information
+  matrix equality survives the misspecification.
+
+# References
+
+- Casella, G. and Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury, Pacific Grove, CA.
+- White, H. (1982). Maximum likelihood estimation of misspecified models. *Econometrica*, 50(1), 1–25.
+- Leorato, S. (2026). *Statistical Theory: lecture slides*. University of Milan, academic year 2026/27.
+
+
